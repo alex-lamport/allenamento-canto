@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d81b5a">
+<title>Allenamento canto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: incoraggiante, chiaro, da palestra personale
+   IDEA: la voce come una linea che insegue una corsia (la nota giusta)
+   PICTURE: grande pannello live con nota, lancetta in cent e traccia
+   COLOUR+TYPE: magenta voce, giallo corsia, inchiostro; Sora + Inter
+   LAYOUT: pannello live in alto, esercizio sotto, storico in fondo */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121016);--ink:light-dark(#15131a,#f3eff7);--mut:light-dark(#625d6b,#a9a2b3);--line:light-dark(#e6e2ea,#2a2631);--voc:#d81b5a;--lane:#ffd23f;--ok:#0a9d6e;--card:light-dark(#f6f3f8,#1b1820)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Sora,Inter,sans-serif;line-height:1.05;text-wrap:balance}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--voc);outline-offset:2px}
+button.pri{background:var(--voc);border-color:var(--voc);color:#fff}
+button:disabled{opacity:.45}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:18px 0 8px}header h1{font-size:clamp(26px,6vw,36px);margin:0}
+header p{margin:4px 0 0;color:var(--mut)}
+.live{background:var(--voc);color:#fff;border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 10px 30px -12px #d81b5a88}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.big{font-size:clamp(48px,14vw,76px);font-weight:700;margin:0}
+.hz{opacity:.85;font-size:14px}
+.tgt{text-align:right;font-size:15px}.tgt b{font-family:Sora;font-size:24px;display:block}
+.meter{position:relative;height:34px;margin:12px 0 10px;border-radius:10px;background:#ffffff26}
+.meter .z{position:absolute;left:40%;width:20%;top:0;bottom:0;background:#ffd23f55;border-radius:8px}
+.meter .n{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;left:50%;background:#fff;border-radius:4px;transition:left .08s}
+.meter .lb{position:absolute;bottom:-20px;font-size:12px;opacity:.85}
+.fig{position:relative;height:clamp(190px,34vh,280px);margin-top:26px;border-radius:12px;background:#0000001f}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+#msg{min-height:24px;font-weight:600;margin-top:10px}
+</style>
+<div class="wrap">
+<header><h1>Allenamento canto</h1><p>Il microfono ascolta, la linea mostra dove va la tua voce.</p></header>
+<section class="live" aria-live="polite">
+  <div class="top">
+    <div><p class="big" id="note">—</p><div class="hz" id="hz">Microfono spento</div></div>
+    <div class="tgt">Nota da prendere<b id="tgt">—</b></div>
+  </div>
+  <div class="meter" aria-hidden="true"><div class="z"></div><div class="n" id="needle"></div>
+    <span class="lb" style="left:0">calante</span><span class="lb" style="left:50%;transform:translateX(-50%)">giusto</span><span class="lb" style="right:0">crescente</span></div>
+  <div class="fig"><canvas id="cv"></canvas></div>
+  <div id="msg">Premi “Attiva microfono” per iniziare.</div>
+</section>
+</div>
+
+<style>
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}.tabs button{flex:none}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pane{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+.pane h2{font-size:22px;margin:0 0 6px}.pane p{margin:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.root{display:flex;align-items:center;gap:8px}.root b{min-width:70px;text-align:center;font-family:Sora;font-size:20px}
+.res{margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line)}
+.res:empty{display:none}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.steps span{padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);font-weight:600;font-size:14px}
+.steps .on{border-color:var(--voc);color:var(--voc)}.steps .hit{background:var(--ok);border-color:var(--ok);color:#fff}.steps .miss{background:var(--line)}
+.hidden{display:none}
+ul.hist{list-style:none;padding:0;margin:8px 0}ul.hist li{padding:10px 0;border-bottom:1px solid var(--line)}
+.small{font-size:14px;color:var(--mut)}
+</style>
+<div class="wrap">
+  <div class="row" style="margin-top:0"><button class="pri" id="mic">Attiva microfono</button><span class="small" id="micinfo">Meglio con le cuffie e in una stanza silenziosa.</span></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="range" aria-selected="true">1 · La tua voce</button>
+    <button role="tab" data-t="hold">2 · Nota tenuta</button>
+    <button role="tab" data-t="scale">3 · Scala</button>
+    <button role="tab" data-t="hist">Storico</button>
+  </nav>
+
+  <section class="pane" id="p-range">
+    <h2>Trova la tua estensione</h2>
+    <p>Prima cosa: capire dove la tua voce sta comoda. Canta un “aaa” scendendo piano fino alla nota più bassa che esce senza sforzo, poi salendo fino alla più alta comoda. Niente urla, niente sussurri.</p>
+    <div class="row"><button class="pri" id="rgo">Inizia (16 secondi)</button></div>
+    <div class="res" id="rres"></div>
+  </section>
+
+  <section class="pane hidden" id="p-hold">
+    <h2>Nota tenuta</h2>
+    <p>Senti la nota, poi cantala con un “aaa” e tienila ferma per 5 secondi. Va bene anche un'ottava sopra o sotto: conta che sia la stessa nota.</p>
+    <div class="row"><div class="root"><button id="hdn" aria-label="Nota più bassa">−</button><b id="hroot">—</b><button id="hup" aria-label="Nota più alta">+</button></div>
+      <button id="hplay">Riascolta</button><button class="pri" id="hgo">Vai</button></div>
+    <div class="res" id="hres"></div>
+  </section>
+
+  <section class="pane hidden" id="p-scale">
+    <h2>Scala a cinque note</h2>
+    <p>Do-Re-Mi-Fa-Sol-Fa-Mi-Re-Do partendo dalla tua nota. Prima la ascolti, poi la canti: si passa alla nota successiva quando la tieni intonata per mezzo secondo.</p>
+    <div class="row"><div class="root"><button id="sdn" aria-label="Più bassa">−</button><b id="sroot">—</b><button id="sup" aria-label="Più alta">+</button></div>
+      <button id="splay">Ascolta la scala</button><button class="pri" id="sgo">Vai</button></div>
+    <div class="steps" id="steps"></div>
+    <div class="res" id="sres"></div>
+  </section>
+
+  <section class="pane hidden" id="p-hist">
+    <h2>Storico e professore</h2>
+    <p>Ogni esercizio finito resta salvato su questo telefono. Quando vuoi un parere, copia il riepilogo e incollalo a Claude.</p>
+    <div class="row"><button class="pri" id="copy">Copia riepilogo per Claude</button><button id="clear">Cancella storico</button></div>
+    <p class="small" id="copied"></p>
+    <ul class="hist" id="hist"></ul>
+  </section>
+  <p class="small" style="padding-bottom:30px">Le note usano la numerazione internazionale: Do4 è il Do centrale del pianoforte.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NAMES=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
+const nn=m=>NAMES[((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)-1);
+const mf=m=>440*2**((m-69)/12), fm=f=>69+12*Math.log2(f/440);
+const fold=c=>{c=((c%1200)+1200)%1200;return c>600?c-1200:c}; // cent rispetto alla nota, ottava ignorata
+const st={range:null,root:48,sessions:[]};
+try{Object.assign(st,JSON.parse(localStorage.getItem('canto.v1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('canto.v1',JSON.stringify(st))}catch(e){}};
+
+/* ---------- rilevamento intonazione (YIN) ---------- */
+function yin(b,sr){
+  const half=b.length>>1,minT=Math.floor(sr/1000),maxT=Math.min(half-2,Math.floor(sr/65));
+  const d=new Float32Array(maxT+2);
+  for(let t=1;t<=maxT+1;t++){let s=0;for(let i=0;i<half;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
+  let run=0;d[0]=1;for(let t=1;t<=maxT+1;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
+  let tau=-1;for(let t=Math.max(2,minT);t<maxT;t++){if(d[t]<0.15){while(t+1<maxT&&d[t+1]<d[t])t++;tau=t;break}}
+  if(tau<0)return null;
+  const a=d[tau-1],c=d[tau],e=d[tau+1],den=a+e-2*c,sh=den?(a-e)/(2*den):0;
+  return{f:sr/(tau+sh),q:1-c};
+}
+let ac,an,buf,refUntil=0,last=[],frame=0,ex=null,target=null;
+const hist=[];
+async function startMic(){
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+    an=ac.createAnalyser();an.fftSize=2048;ac.createMediaStreamSource(s).connect(an);buf=new Float32Array(an.fftSize);
+    $('mic').textContent='Microfono attivo';$('mic').disabled=true;$('hz').textContent='Canta qualcosa…';
+    say('Pronto. Parti da “1 · La tua voce” se è la prima volta.');requestAnimationFrame(loop);
+  }catch(e){say('Il microfono non è disponibile qui: '+(e&&e.name==='NotAllowedError'?'permesso negato. Consentilo nelle impostazioni del browser.':'apri la pagina da un normale browser (Safari o Chrome).'))}
+}
+function loop(now){
+  requestAnimationFrame(loop);
+  if(++frame%2)return;
+  let m=null;
+  if(now>refUntil){
+    an.getFloatTimeDomainData(buf);
+    let r=0;for(const x of buf)r+=x*x;r=Math.sqrt(r/buf.length);
+    if(r>0.012){const p=yin(buf,ac.sampleRate);if(p&&p.q>0.8&&p.f>60&&p.f<1100)m=fm(p.f)}
+  }
+  if(m!==null){last.push(m);if(last.length>3)last.shift();m=[...last].sort((a,b)=>a-b)[last.length>>1]}else last=[];
+  hist.push({t:now,m});while(hist.length&&now-hist[0].t>8000)hist.shift();
+  show(m);if(ex&&ex.tick)ex.tick(m,now);draw(now);
+}
+function show(m){
+  if(m===null){$('note').textContent='—';$('needle').style.opacity=.3;return}
+  $('note').textContent=nn(m);$('hz').textContent=Math.round(mf(m))+' Hz';
+  const c=target!==null?fold((m-target)*100):(m-Math.round(m))*100;
+  $('needle').style.opacity=1;$('needle').style.left=Math.max(0,Math.min(100,50+c/1))+'%';
+}
+const say=t=>$('msg').textContent=t;
+function play(ms,each=.9){
+  if(!ac)return 0;const t0=ac.currentTime+.05;
+  ms.forEach((m,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=t0+i*each;o.type='triangle';o.frequency.value=mf(m);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+each*.95);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+each)});
+  const dur=ms.length*each*1000+250;refUntil=performance.now()+dur;return dur;
+}
+
+/* ---------- grafico ---------- */
+const cv=$('cv');let W=0,H=0;
+const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cv.getContext('2d').setTransform(d,0,0,d,0,0)});ro.observe(cv);
+function draw(now){
+  const g=cv.getContext('2d');g.clearRect(0,0,W,H);
+  const lastM=[...hist].reverse().find(h=>h.m!==null);
+  let ctr=target!==null?target:(lastM?Math.round(lastM.m):st.root);
+  if(target!==null&&lastM){const k=Math.round((lastM.m-target)/12);ctr=target+12*k} // segue l'ottava in cui canti
+  const span=W<420?5:7,y=m=>H/2-(m-ctr)*(H/(2*span+1));
+  g.font='12px Inter,sans-serif';g.textBaseline='middle';
+  for(let s=-span;s<=span;s++){const m=ctr+s,yy=y(m);g.strokeStyle='rgba(255,255,255,'+(m%12===0?.35:.14)+')';g.beginPath();g.moveTo(54,yy);g.lineTo(W,yy);g.stroke();
+    if(W>=420||s%2===0){g.fillStyle='rgba(255,255,255,.75)';g.fillText(nn(m),6,yy)}}
+  if(target!==null){g.fillStyle='rgba(255,210,63,.45)';const h=H/(2*span+1);g.fillRect(54,y(ctr)-h*.35,W-54,h*.7)}
+  g.strokeStyle='#fff';g.lineWidth=3;g.lineJoin='round';g.beginPath();let pen=false;
+  for(const p of hist){const x=54+(W-54)*(1-(now-p.t)/8000);if(p.m===null){pen=false;continue}
+    const yy=y(p.m);if(pen)g.lineTo(x,yy);else{g.moveTo(x,yy);pen=true}}
+  g.stroke();
+}
+
+/* ---------- esercizi ---------- */
+const rec=s=>{s.when=new Date().toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});st.sessions.unshift(s);st.sessions=st.sessions.slice(0,200);save();renderHist()};
+const need=()=>{if(!ac){say('Prima attiva il microfono.');return true}return false};
+const stable=(arr,ms)=>{ /* nota tenuta entro ±50 cent per ms */
+  const n=arr.length;if(n<2)return null;const lastT=arr[n-1].t;const w=arr.filter(p=>lastT-p.t<=ms);
+  if(lastT-w[0].t<ms*.9)return null;const ms_=w.map(p=>p.m);const mn=Math.min(...ms_),mx=Math.max(...ms_);
+  return mx-mn<1?ms_.reduce((a,b)=>a+b)/ms_.length:null};
+
+// 1 · estensione
+$('rgo').onclick=()=>{
+  if(need())return;let phase='low',lo=null,hi=null,buf2=[];const t0=performance.now();target=null;
+  say('Scendi piano: cerca la nota più bassa comoda (8 s).');
+  ex={tick(m,now){
+    const el=now-t0;
+    if(m!==null){buf2.push({t:now,m});buf2=buf2.filter(p=>now-p.t<500);const s=stable(buf2,300);
+      if(s!==null){if(phase==='low')lo=lo===null?s:Math.min(lo,s);else hi=hi===null?s:Math.max(hi,s)}}else buf2=[];
+    if(phase==='low'&&el>8000){phase='high';buf2=[];say('Ora sali piano fino alla nota più alta comoda (8 s).')}
+    if(el>16000){ex=null;
+      if(lo===null||hi===null||hi-lo<3){say('Non ho sentito abbastanza: riprova cantando più forte e più a lungo ogni nota.');return}
+      lo=Math.round(lo);hi=Math.round(hi);st.range={lo,hi};st.root=lo+Math.max(2,Math.round((hi-lo)*.25));save();setRoots();
+      $('rres').innerHTML='<b>La tua estensione comoda: '+nn(lo)+' – '+nn(hi)+'</b> ('+(hi-lo)+' semitoni).<br>Ho impostato la nota di partenza degli esercizi su <b>'+nn(st.root)+'</b>. Ora passa a “2 · Nota tenuta”.';
+      rec({tipo:'estensione',bassa:nn(lo),alta:nn(hi),semitoni:hi-lo});say('Estensione trovata.')}
+  }};
+};
+
+// 2 · nota tenuta
+function setRoots(){$('hroot').textContent=nn(st.root);$('sroot').textContent=nn(st.root)}
+$('hdn').onclick=()=>{st.root--;save();setRoots()};$('hup').onclick=()=>{st.root++;save();setRoots()};
+$('sdn').onclick=$('hdn').onclick;$('sup').onclick=$('hup').onclick;
+$('hplay').onclick=()=>{if(!need())play([st.root],1.4)};
+$('hgo').onclick=()=>{
+  if(need())return;const tg=st.root;target=tg;$('tgt').textContent=nn(tg);$('hres').textContent='';
+  const wait=play([tg],1.4);let start=null,cents=[],octs=[];const tA=performance.now()+wait;say('Ascolta…');
+  setTimeout(()=>say('Ora canta e tieni la nota.'),wait);
+  ex={tick(m,now){
+    if(now<tA)return;
+    if(start===null){if(m!==null)start=now;else if(now-tA>8000){ex=null;target=null;say('Non ti ho sentito. Riprova un po\' più forte.')}return}
+    if(m!==null){cents.push(fold((m-tg)*100));octs.push(Math.round((m-tg)/12))}
+    const left=Math.ceil((5000-(now-start))/1000);if(left>0)say('Tieni… '+left);
+    if(now-start>=5000){ex=null;target=null;finishHold(tg,cents,octs)}
+  }};
+};
+function finishHold(tg,c,o){
+  if(c.length<20){$('hres').textContent='Troppo poco suono per valutare: riprova tenendo la voce accesa tutti e 5 i secondi.';say('');return}
+  const inT=Math.round(100*c.filter(x=>Math.abs(x)<=25).length/c.length);
+  const mean=Math.round(c.reduce((a,b)=>a+b)/c.length);
+  const sd=Math.round(Math.sqrt(c.reduce((a,b)=>a+(b-mean)**2,0)/c.length));
+  const oct=o.filter(x=>x!==0).length>o.length/2;
+  let tips=[];
+  if(inT>=70)tips.push('Ottimo: sei rimasto intonato quasi sempre.');else if(inT>=40)tips.push('Buona base: ci sei vicino.');else tips.push('All\'inizio è normale: riascolta la nota e prova a “scivolarci dentro” con la voce.');
+  if(mean>15)tips.push('Tendi a crescere (un po\' troppo alto): rilassa la gola.');
+  if(mean<-15)tips.push('Tendi a calare (un po\' basso): sostieni con più fiato.');
+  if(sd>30)tips.push('La nota oscilla: respira prima di partire e usa un fiato costante.');
+  if(oct)tips.push('Hai cantato un\'ottava diversa dalla nota suonata: va benissimo.');
+  $('hres').innerHTML='<b>'+nn(tg)+': intonato il '+inT+'% del tempo</b> · scarto medio '+(mean>0?'+':'')+mean+' cent · oscillazione '+sd+' cent<br>'+tips.join(' ');
+  rec({tipo:'nota tenuta',nota:nn(tg),intonato_pct:inT,scarto_medio_cent:mean,oscillazione_cent:sd,ottava_diversa:oct});say('Fatto. Riprova o cambia nota.');
+}
+
+// 3 · scala
+const SC=[0,2,4,5,7,5,4,2,0];
+const renderSteps=(i,res)=>$('steps').innerHTML=SC.map((s,k)=>'<span class="'+(res[k]===true?'hit':res[k]===false?'miss':k===i?'on':'')+'">'+nn(st.root+s)+'</span>').join('');
+$('splay').onclick=()=>{if(!need())play(SC.map(s=>st.root+s),.6)};
+$('sgo').onclick=()=>{
+  if(need())return;const r=st.root,res=[],times=[],devs=[];let i=0,since=null,inT=[],t0=null,hold=null;
+  $('sres').textContent='';renderSteps(0,res);target=null;say('Ascolta la scala…');
+  const wait=play(SC.map(s=>r+s),.6);const tA=performance.now()+wait;
+  setTimeout(()=>{target=r;$('tgt').textContent=nn(r);say('Canta: '+nn(r))},wait);
+  ex={tick(m,now){
+    if(now<tA)return;if(t0===null)t0=now;
+    const tg=r+SC[i];const c=m===null?null:fold((m-tg)*100);
+    if(c!==null&&Math.abs(c)<=40){if(since===null){since=now;hold=[]}hold.push(c)}else since=null;
+    const next=ok=>{res[i]=ok;times.push(Math.round((now-t0)/100)/10);devs.push(ok?Math.round(hold.reduce((a,b)=>a+b)/hold.length):null);
+      i++;since=null;t0=now;renderSteps(i,res);
+      if(i>=SC.length){ex=null;target=null;finishScale(r,res,times,devs);return}
+      target=r+SC[i];$('tgt').textContent=nn(target);say('Canta: '+nn(target))};
+    if(since!==null&&now-since>=500)next(true);else if(now-t0>7000)next(false);
+  }};
+};
+function finishScale(r,res,times,devs){
+  const hit=res.filter(Boolean).length,miss=SC.map((s,k)=>res[k]?null:nn(r+s)).filter(Boolean);
+  const avg=Math.round(times.reduce((a,b)=>a+b)/times.length*10)/10;
+  let t=hit===9?'Scala completa! Prossimo passo: alza la nota di partenza di un semitono.':hit>=6?'Bene: quasi tutta presa.':'Normale all\'inizio: lavora prima sulla nota tenuta, poi torna qui.';
+  if(miss.length)t+=' Note difficili: '+[...new Set(miss)].join(', ')+'.';
+  $('sres').innerHTML='<b>'+hit+' note su 9</b> · tempo medio per prenderle '+avg+' s<br>'+t;
+  rec({tipo:'scala 5 note',partenza:nn(r),prese:hit+'/9',secondi_medi_per_nota:avg,note_mancate:miss,scarti_cent:devs});say('Scala finita.');
+}
+
+/* ---------- storico ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function line(s){
+  if(s.tipo==='estensione')return'Estensione '+s.bassa+'–'+s.alta+' ('+s.semitoni+' semitoni)';
+  if(s.tipo==='nota tenuta')return'Nota tenuta '+s.nota+': '+s.intonato_pct+'% intonato, scarto medio '+s.scarto_medio_cent+' cent, oscillazione '+s.oscillazione_cent+' cent';
+  return'Scala da '+s.partenza+': '+s.prese+', '+s.secondi_medi_per_nota+' s per nota'+(s.note_mancate.length?', mancate '+s.note_mancate.join(' '):'');
+}
+function renderHist(){$('hist').innerHTML=st.sessions.length?st.sessions.slice(0,40).map(s=>'<li><span class="small">'+esc(s.when)+'</span><br>'+esc(line(s))+'</li>').join(''):'<li class="small">Ancora nessun esercizio salvato.</li>'}
+$('copy').onclick=async()=>{
+  const txt='Sono Alex, principiante assoluto di canto. Ecco le mie ultime sessioni dall\'app di allenamento (scarto in cent: negativo = calante, positivo = crescente). Fammi da insegnante: cosa noti e cosa devo allenare adesso?\n\n'+st.sessions.slice(0,30).map(s=>s.when+' — '+line(s)).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Copiato. Incollalo nella chat con Claude.'}catch(e){$('copied').textContent='Copia automatica non disponibile: tieni premuto lo storico qui sotto e copialo a mano.'}
+};
+$('clear').onclick=()=>{if($('clear').dataset.sure){st.sessions=[];save();renderHist();$('clear').textContent='Cancella storico';delete $('clear').dataset.sure}else{$('clear').dataset.sure=1;$('clear').textContent='Sicuro? Tocca di nuovo'}};
+
+/* ---------- schede ---------- */
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('hidden',p.id!=='p-'+b.dataset.t));
+});
+$('mic').onclick=startMic;
+setRoots();renderHist();renderSteps(-1,[]);
+if(st.range)$('rres').innerHTML='Ultima estensione misurata: <b>'+nn(st.range.lo)+' – '+nn(st.range.hi)+'</b>. Puoi rifarla quando vuoi.';
+}
+</script>
+</body>
+</html>
